@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcane Forge — Indie Game Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#120e1a;
+    --ink-2:#1b1428;
+    --ember:#e3a948;
+    --teal:#4fd1c5;
+    --text:#ece6f5;
+    --muted:#9c92ad;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(227,169,72,.10), transparent 60%),
+      radial-gradient(900px 600px at 90% 10%, rgba(79,209,197,.08), transparent 55%),
+      var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  header{
+    max-width:960px;
+    margin:0 auto;
+    padding:90px 24px 40px;
+    text-align:left;
+  }
+  .mark{
+    display:inline-flex;align-items:center;gap:10px;
+    color:var(--ember);font-size:.85rem;letter-spacing:.3px;margin-bottom:22px;
+  }
+  .mark .dot{width:7px;height:7px;border-radius:50%;background:var(--ember);box-shadow:0 0 10px var(--ember);}
+  header h1{
+    font-family:'Cinzel',serif;
+    font-weight:700;
+    font-size:clamp(2.4rem,6vw,4.2rem);
+    line-height:1.08;
+    color:var(--text);
+  }
+  header p{
+    margin-top:18px;
+    max-width:520px;
+    color:var(--muted);
+    font-size:1.05rem;
+    line-height:1.6;
+  }
+
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+    max-width:960px;
+    margin:10px auto 56px;
+    padding:0 24px;
+  }
+  .card{
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.07);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .card-art{height:130px;}
+  .card-info{padding:16px 18px 18px;}
+  .card-info h3{font-size:1rem;font-weight:600;margin-bottom:4px;}
+  .card-info span{font-size:.82rem;color:var(--muted);}
+
+  .cta-wrap{max-width:960px;margin:0 auto;padding:0 24px 100px;}
+  #viewAllBtn{
+    background:var(--ember);
+    border:none;color:#1b1206;font-family:'Inter',sans-serif;
+    font-weight:600;
+    padding:15px 34px;border-radius:8px;font-size:1rem;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #viewAllBtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(227,169,72,.35);}
+
+  footer{max-width:960px;margin:0 auto;padding:0 24px 40px;color:#564d66;font-size:.8rem;}
+
+  /* prank overlay */
+  #prankOverlay{
+    display:none;
+    position:fixed;inset:0;z-index:9999;
+    align-items:center;justify-content:center;
+    flex-direction:column;
+    text-align:center;
+    background:#000;
+  }
+  #prankOverlay.active{display:flex;}
+  #prankText{
+    font-family:'Cinzel',serif;
+    font-size:clamp(2.4rem,11vw,6rem);
+    color:#fff;
+    text-shadow:0 0 30px rgba(255,255,255,.85);
+    animation:shake .12s infinite;
+  }
+  @keyframes shake{
+    0%{transform:translate(0,0) rotate(0deg);}
+    25%{transform:translate(-6px,4px) rotate(-1deg);}
+    50%{transform:translate(5px,-4px) rotate(1deg);}
+    75%{transform:translate(-4px,-5px) rotate(-1deg);}
+    100%{transform:translate(0,0) rotate(0deg);}
+  }
+  #exitPrank{
+    display:none;
+    margin-top:36px;
+    background:rgba(0,0,0,.45);
+    border:2px solid #fff;
+    color:#fff;
+    font-family:'Inter',sans-serif;
+    padding:12px 28px;
+    border-radius:30px;
+    font-size:.95rem;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mark"><span class="dot"></span>Arcane Forge Studio</div>
+  <h1>Worlds built in shadow and sigil.</h1>
+  <p>Four years of indie development, one studio, and a shared obsession with mechanics nobody else is making. Here's what we've shipped.</p>
+</header>
+
+<section class="gallery">
+  <div class="card">
+    <div class="card-art" style="background:linear-gradient(135deg,#3a2a5c,#120e1a);"></div>
+    <div class="card-info"><h3>Shadow Rift</h3><span>Action RPG</span></div>
+  </div>
+  <div class="card">
+    <div class="card-art" style="background:linear-gradient(135deg,#1f5c58,#120e1a);"></div>
+    <div class="card-info"><h3>Mystic Forge</h3><span>Crafting Adventure</span></div>
+  </div>
+  <div class="card">
+    <div class="card-art" style="background:linear-gradient(135deg,#6b4a1e,#120e1a);"></div>
+    <div class="card-info"><h3>Runebound</h3><span>Puzzle Dungeon</span></div>
+  </div>
+  <div class="card">
+    <div class="card-art" style="background:linear-gradient(135deg,#5c2a4a,#120e1a);"></div>
+    <div class="card-info"><h3>Eclipse Saga</h3><span>Open World</span></div>
+  </div>
+</section>
+
+<div class="cta-wrap">
+  <button id="viewAllBtn">View all games</button>
+</div>
+
+<footer>© 2026 Arcane Forge Studio</footer>
+
+<!-- prank overlay -->
+<div id="prankOverlay">
+  <div id="prankText">😱</div>
+  <button id="exitPrank">Click to stop</button>
+</div>
+
+<audio id="prankAudio" src="Soundeffect.mp3" loop></audio>
+
+<script>
+const viewAllBtn = document.getElementById('viewAllBtn');
+const overlay = document.getElementById('prankOverlay');
+const audio = document.getElementById('prankAudio');
+const exitBtn = document.getElementById('exitPrank');
+let colorInterval = null;
+
+function randomColor(){
+  const r = Math.floor(Math.random()*256);
+  const g = Math.floor(Math.random()*256);
+  const b = Math.floor(Math.random()*256);
+  return `rgb(${r},${g},${b})`;
+}
+
+function startPrank(){
+  overlay.classList.add('active');
+
+  // Fullscreen request — only works because it's inside a click handler
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+
+  // Play sound at the loudest the <audio> element allows
+  audio.volume = 1.0;
+  audio.currentTime = 0;
+  audio.play().catch(()=>{});
+
+  // Rapid RGB flashing
+  colorInterval = setInterval(() => {
+    const c = randomColor();
+    document.body.style.background = c;
+    overlay.style.background = c;
+  }, 120);
+
+  // Reveal the stop button after a few seconds
+  setTimeout(() => { exitBtn.style.display = 'inline-block'; }, 4000);
+}
+
+function stopPrank(){
+  clearInterval(colorInterval);
+  audio.pause();
+  audio.currentTime = 0;
+  overlay.classList.remove('active');
+  document.body.style.background = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+
+viewAllBtn.addEventListener('click', startPrank);
+exitBtn.addEventListener('click', stopPrank);
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) stopPrank();
+});
+</script>
+
+</body>
+</html>
