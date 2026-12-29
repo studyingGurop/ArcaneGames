@@ -396,7 +396,7 @@
   <section class="shelf">
     <div class="shelf-head">
       <h2>Your Library</h2>
-      <span class="shelf-count">4 games</span>
+      <span class="shelf-count" id="shelfCount">5 games</span>
     </div>
     <div class="tile-row" id="tileRow">
       <div class="tile" data-loading="CP2077loading.mp4" data-bg="Cyberpunk 2077.jpg"
@@ -408,6 +408,11 @@
            style="background-image:url('GtaV.png')">
         <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
         <span class="tile-label">Grand Theft Auto V</span>
+      </div>
+      <div class="tile" data-loading="Gta4LoadingScreen.mp4" data-bg="Gta4.jpg"
+           style="background-image:url('Gta4.jpg')">
+        <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="tile-label">Grand Theft Auto IV</span>
       </div>
       <div class="tile" data-loading="Mcloading.mp4" data-bg="Minecraft.jpg"
            style="background-image:url('Minecraft.jpg')">
@@ -463,6 +468,7 @@ const ambient   = document.getElementById('ambient');
 const viewAllBtn= document.getElementById('viewAllBtn');
 const tiles     = document.querySelectorAll('.tile');
 const tileRow   = document.getElementById('tileRow');
+const shelfCount= document.getElementById('shelfCount');
 const overlay   = document.getElementById('prankOverlay');
 const video     = document.getElementById('prankVideo');
 const exitBtn   = document.getElementById('exitPrank');
@@ -471,6 +477,9 @@ const virtualController = document.getElementById('virtualController');
 
 const MAIN_VIDEO = 'MainVideo.mp4';
 const HERO_IMAGE = 'Cyberpunk 2077.jpg';
+
+/* keep the library counter accurate even if you add/remove tiles later */
+if (shelfCount) shelfCount.textContent = `${tiles.length} games`;
 
 /* =========================================================
    AMBIENT BACKGROUND (PS5-style dynamic backdrop)
