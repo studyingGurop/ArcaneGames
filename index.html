@@ -2,104 +2,274 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Play PC Games on Your Browser</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#05070d;
-    --panel:#0d1220;
+    --bg:#03050a;
+    --panel:rgba(255,255,255,.045);
+    --stroke:rgba(255,255,255,.09);
+    --text:#eef3fa;
+    --muted:#8b98ad;
     --accent:#2e7bf6;
-    --accent-2:#38bdf8;
-    --text:#e7edf5;
-    --muted:#8793a8;
+    --accent-2:#5ee7ff;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  html,body{height:100%;}
+  html{height:100%;background:var(--bg);}
   body{
-    background:var(--bg);
+    height:100%;
+    background:transparent;
     color:var(--text);
-    font-family:'Inter',sans-serif;
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
     min-height:100vh;
     overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  html.pranking, html.pranking body{overflow:hidden;}
+
+  /* ---------- dynamic ambient background ---------- */
+  .ambient{
+    position:fixed;inset:-15%;z-index:-2;
+    background-size:cover;background-position:center;
+    filter:blur(90px) saturate(150%);
+    opacity:.5;transform:scale(1.1);
+    will-change:background-image;
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(120% 85% at 50% 0%, rgba(3,5,10,.2) 0%, rgba(3,5,10,.92) 78%),
+      linear-gradient(180deg, rgba(3,5,10,.7) 0%, rgba(3,5,10,.25) 30%, rgba(3,5,10,.9) 100%);
   }
 
-  /* ---------- top nav ---------- */
-  .top-nav{display:flex;gap:28px;padding:20px 40px 0;}
-  .nav-item{color:var(--muted);font-size:.95rem;font-weight:500;padding-bottom:14px;border-bottom:2px solid transparent;cursor:pointer;}
-  .nav-item.active{color:#fff;border-bottom-color:var(--accent);}
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:60;
+    display:flex;align-items:center;gap:26px;
+    padding:14px 40px;
+    background:linear-gradient(180deg, rgba(3,5,10,.92), rgba(3,5,10,.35));
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+    animation:riseIn .6s ease both;
+  }
+  .brand{
+    width:38px;height:38px;border-radius:12px;flex:none;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,#3b8cff,#1e5fe0);
+    box-shadow:0 6px 20px rgba(46,123,246,.55), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .brand svg{width:18px;height:18px;fill:#fff;}
+  .tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    position:relative;border:none;background:transparent;color:var(--muted);
+    font-family:'Inter',sans-serif;font-size:.95rem;font-weight:500;
+    padding:10px 16px;border-radius:12px;cursor:pointer;white-space:nowrap;
+    transition:color .2s, background .2s;
+  }
+  .tab:hover{color:#fff;background:rgba(255,255,255,.06);}
+  .tab.active{color:#fff;}
+  .tab.active::after{
+    content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    box-shadow:0 0 14px rgba(94,231,255,.85);
+  }
+  .topbar-right{display:flex;align-items:center;gap:10px;flex:none;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:12px;
+    border:1px solid var(--stroke);background:var(--panel);
+    color:var(--muted);display:grid;place-items:center;cursor:pointer;
+    transition:.2s;
+  }
+  .icon-btn:hover{color:#fff;border-color:rgba(94,231,255,.5);background:rgba(94,231,255,.09);}
+  .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .avatar{
+    width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,#2e7bf6,#5ee7ff);
+    color:#03050a;font-weight:700;font-size:.9rem;
+    box-shadow:0 0 0 2px rgba(255,255,255,.12);
+  }
 
   /* ---------- hero ---------- */
   .hero{
-    position:relative;height:58vh;min-height:300px;display:flex;align-items:flex-end;
-    padding:40px;background-size:cover;background-position:center;
-    border-radius:0 0 22px 22px;overflow:hidden;
+    position:relative;margin:12px 40px 0;
+    height:min(60vh,620px);min-height:380px;
+    border-radius:32px;overflow:hidden;isolation:isolate;
+    display:flex;align-items:flex-end;
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 40px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);
+    animation:riseIn .7s .05s ease both;
   }
-  .hero::before{
-    content:"";position:absolute;inset:0;
-    background:linear-gradient(0deg, var(--bg) 8%, rgba(5,7,13,.55) 55%, rgba(5,7,13,.15));
+  .hero-bg{
+    position:absolute;inset:0;z-index:-2;
+    background-size:cover;background-position:center;
+    transform:scale(1.04);
+    transition:transform 14s ease;
   }
-  .hero-content{position:relative;z-index:1;max-width:560px;}
-  .eyebrow{display:inline-block;color:var(--accent-2);font-size:.78rem;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:10px;}
-  .hero h1{font-family:'Poppins',sans-serif;font-weight:700;font-size:clamp(1.6rem,4vw,2.6rem);color:#fff;line-height:1.18;margin-bottom:10px;}
-  .hero p{color:var(--muted);font-size:1rem;margin-bottom:22px;max-width:460px;}
-  .play-btn{
-    display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;border:none;
-    padding:14px 30px;border-radius:30px;font-family:'Poppins',sans-serif;font-weight:600;font-size:1rem;
-    cursor:pointer;box-shadow:0 8px 24px rgba(46,123,246,.45);transition:transform .15s ease;
+  .hero:hover .hero-bg{transform:scale(1.1);}
+  .hero::after{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:
+      linear-gradient(90deg, rgba(3,5,10,.95) 0%, rgba(3,5,10,.72) 36%, rgba(3,5,10,.08) 78%),
+      linear-gradient(0deg, rgba(3,5,10,.95) 0%, rgba(3,5,10,.18) 45%, transparent 72%);
   }
-  .play-btn:hover{transform:translateY(-2px);}
-  .play-btn svg{width:14px;height:14px;fill:#fff;}
+  .hero-content{position:relative;z-index:1;padding:48px;max-width:660px;}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:.72rem;letter-spacing:.26em;text-transform:uppercase;font-weight:600;
+    color:var(--accent-2);margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:"";width:6px;height:6px;border-radius:50%;
+    background:var(--accent-2);box-shadow:0 0 12px var(--accent-2);
+  }
+  .hero h1{
+    font-family:'Poppins',sans-serif;font-weight:700;
+    font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.05;letter-spacing:-.03em;
+    color:#fff;margin-bottom:14px;
+    text-shadow:0 4px 34px rgba(0,0,0,.65);
+  }
+  .hero p{color:#c2cbd9;font-size:1rem;line-height:1.55;max-width:460px;margin-bottom:22px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px;}
+  .chip{
+    font-size:.75rem;font-weight:500;color:#cfd8e6;
+    padding:6px 12px;border-radius:999px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .hero-actions{display:flex;gap:12px;flex-wrap:wrap;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:15px 30px;border-radius:999px;border:none;cursor:pointer;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:.95rem;
+    transition:transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background .18s;
+  }
+  .btn svg{width:14px;height:14px;fill:currentColor;}
+  .btn-primary{
+    background:linear-gradient(135deg,#3b8cff 0%,#1e5fe0 100%);
+    color:#fff;
+    box-shadow:0 10px 30px rgba(46,123,246,.5), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .btn-primary:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 44px rgba(46,123,246,.65);}
+  .btn-primary:active{transform:scale(.97);}
+  .btn-ghost{
+    background:rgba(255,255,255,.06);color:#dbe4f0;
+    border:1px solid rgba(255,255,255,.14);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px);}
 
   /* ---------- game shelf ---------- */
-  .shelf{padding:30px 40px 10px;}
-  .shelf h2{font-family:'Poppins',sans-serif;font-size:1.25rem;font-weight:600;margin-bottom:14px;color:#e7edf5;}
-  .tile-row{display:flex;gap:18px;overflow-x:auto;padding:4px 4px 24px;scroll-snap-type:x mandatory;}
-  .tile{
-    flex:0 0 200px;height:270px;border-radius:14px;background-size:cover;background-position:center;
-    position:relative;cursor:pointer;scroll-snap-align:start;overflow:hidden;
-    box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .2s ease, box-shadow .2s ease;
+  .shelf{padding:36px 40px 0;animation:riseIn .7s .15s ease both;}
+  .shelf-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:16px;padding:0 4px;
   }
-  .tile:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 16px 40px rgba(46,123,246,.35);}
-  .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,.75), transparent 55%);}
-  .tile-label{position:absolute;left:14px;bottom:14px;z-index:1;font-weight:600;font-size:.92rem;color:#fff;}
+  .shelf-head h2{
+    font-family:'Poppins',sans-serif;font-size:1.15rem;font-weight:600;
+    letter-spacing:-.01em;
+  }
+  .shelf-count{font-size:.8rem;color:var(--muted);}
+  .tile-row{
+    display:flex;gap:20px;overflow-x:auto;
+    padding:8px 4px 28px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+  }
+  .tile-row::-webkit-scrollbar{display:none;}
+  .tile{
+    position:relative;flex:0 0 220px;height:280px;
+    border-radius:20px;background-size:cover;background-position:center;
+    cursor:pointer;overflow:hidden;scroll-snap-align:start;
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 16px 40px rgba(0,0,0,.5);
+    transition:transform .25s cubic-bezier(.2,.8,.2,1),
+               box-shadow .25s, border-color .25s;
+  }
+  .tile:hover{
+    transform:translateY(-8px) scale(1.04);
+    border-color:rgba(94,231,255,.55);
+    box-shadow:0 24px 60px rgba(46,123,246,.42);
+  }
+  .tile::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.25) 45%, transparent 72%);
+  }
+  .tile-label{
+    position:absolute;left:16px;right:16px;bottom:16px;z-index:2;
+    font-weight:600;font-size:.95rem;letter-spacing:-.01em;color:#fff;
+    text-shadow:0 2px 12px rgba(0,0,0,.7);
+  }
+  .tile-play{
+    position:absolute;top:14px;right:14px;z-index:2;
+    width:34px;height:34px;border-radius:50%;
+    display:grid;place-items:center;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;transform:scale(.8);
+    transition:opacity .25s, transform .25s;
+  }
+  .tile-play svg{width:12px;height:12px;fill:#fff;margin-left:2px;}
+  .tile:hover .tile-play{opacity:1;transform:scale(1);}
 
   /* ---------- controller toggle ---------- */
   .controller-toggle{
-    display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 20px;margin:10px auto 30px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;max-width:320px;
+    display:flex;align-items:center;justify-content:center;gap:14px;
+    padding:14px 24px;margin:8px auto 0;max-width:340px;
+    background:var(--panel);border:1px solid var(--stroke);border-radius:16px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    animation:riseIn .7s .25s ease both;
   }
   .controller-toggle span{font-size:.88rem;color:#b7c2d1;}
   .switch{position:relative;display:inline-block;width:44px;height:24px;flex:none;}
   .switch input{opacity:0;width:0;height:0;}
-  .slider{position:absolute;inset:0;background:#2a2f3a;border-radius:26px;cursor:pointer;transition:.2s;}
-  .slider::before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
-  input:checked + .slider{background:var(--accent);}
+  .slider{
+    position:absolute;inset:0;background:#2a2f3a;border-radius:26px;
+    cursor:pointer;transition:.2s;
+  }
+  .slider::before{
+    content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;
+    background:#fff;border-radius:50%;transition:.2s;
+  }
+  input:checked + .slider{background:var(--accent);box-shadow:0 0 16px rgba(46,123,246,.6);}
   input:checked + .slider::before{transform:translateX(20px);}
 
-  footer{text-align:center;color:#45506a;font-size:.8rem;padding:10px 20px 50px;}
+  footer{
+    text-align:center;color:#45506a;font-size:.8rem;
+    padding:26px 20px 50px;
+  }
 
-  /* ---------- fake virtual controller (cosmetic only) ---------- */
+  /* ---------- fake virtual controller ---------- */
   .vc{position:fixed;inset:0;z-index:500;display:none;pointer-events:none;}
   .vc.show{display:block;}
   .vc-stick-zone{position:absolute;left:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
   .vc-stick-base{
     position:relative;width:100%;height:100%;border-radius:50%;
-    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);
-    display:flex;align-items:center;justify-content:center;touch-action:none;
-    backdrop-filter:blur(2px);
+    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    border:2px solid rgba(255,255,255,.22);
+    display:flex;align-items:center;justify-content:center;
+    touch-action:none;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 2px 10px rgba(255,255,255,.08);
   }
   .vc-stick-knob{
     width:54px;height:54px;border-radius:50%;
-    background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.55);
+    background:radial-gradient(circle at 35% 30%, #ffffff, #b9c6d8);
+    border:2px solid rgba(255,255,255,.6);
+    box-shadow:0 6px 18px rgba(0,0,0,.45);
   }
   .vc-buttons{position:absolute;right:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
   .vc-btn{
     position:absolute;width:48px;height:48px;border-radius:50%;
-    background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);cursor:pointer;
+    background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);
+    cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    transition:transform .1s, background .15s;
   }
-  .vc-btn:active{background:rgba(255,255,255,.32);transform:scale(.92);}
+  .vc-btn:active{background:rgba(94,231,255,.35);transform:scale(.9);}
   .vc-btn-top{top:0;left:41px;}
   .vc-btn-right{top:41px;right:0;}
   .vc-btn-bottom{bottom:0;left:41px;}
@@ -107,8 +277,10 @@
 
   /* ---------- rotate-device gate ---------- */
   .rotate-prompt{
-    display:none;position:fixed;inset:0;z-index:10000;background:var(--bg);color:#fff;
-    flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;
+    display:none;position:fixed;inset:0;z-index:10000;
+    background:var(--bg);color:#fff;
+    flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:40px;
   }
   .rotate-prompt svg{width:64px;height:64px;margin-bottom:22px;animation:rotateHint 1.6s ease-in-out infinite;}
   @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
@@ -122,18 +294,51 @@
   /* ---------- prank overlay ---------- */
   #prankOverlay{
     display:none;position:fixed;inset:0;z-index:9999;background:#000;
-    align-items:center;justify-content:center;flex-direction:column;
+    align-items:center;justify-content:center;
   }
   #prankOverlay.active{display:flex;}
-  #prankOverlay video{width:100%;height:100%;object-fit:cover;}
+  #prankVideo{
+    width:100%;height:100%;object-fit:cover;background:#000;
+    display:block;
+  }
+  .prank-loader{
+    position:absolute;width:44px;height:44px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.16);
+    border-top-color:var(--accent-2);
+    animation:spin .8s linear infinite;
+    display:none;pointer-events:none;
+  }
+  #prankOverlay.buffering .prank-loader{display:block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
   #exitPrank{
-    display:none;position:absolute;bottom:30px;z-index:2;
-    background:rgba(255,255,255,.12);border:2px solid #fff;color:#fff;
-    font-family:'Inter',sans-serif;padding:12px 28px;border-radius:30px;font-size:.92rem;cursor:pointer;
+    display:none;position:absolute;bottom:36px;z-index:2;
+    padding:12px 26px;border-radius:999px;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-family:'Inter',sans-serif;font-size:.9rem;font-weight:500;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    cursor:pointer;transition:.2s;
+  }
+  #exitPrank:hover{background:rgba(255,255,255,.22);}
+
+  @keyframes riseIn{
+    from{opacity:0;transform:translateY(18px);}
+    to{opacity:1;transform:none;}
+  }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 760px){
+    .topbar{padding:12px 18px;gap:14px;}
+    .hero{margin:8px 18px 0;border-radius:22px;min-height:320px;}
+    .hero-content{padding:26px;}
+    .shelf{padding:26px 18px 0;}
+    .tile{flex:0 0 160px;height:210px;}
   }
 </style>
 </head>
 <body>
+
+<div class="ambient" id="ambient"></div>
+<div class="vignette"></div>
 
 <div class="rotate-prompt">
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -144,51 +349,87 @@
   <p>Please rotate your device to landscape mode for the full experience.</p>
 </div>
 
-<nav class="top-nav">
-  <div class="nav-item active">Home</div>
-  <div class="nav-item">Library</div>
-  <div class="nav-item">Store</div>
-  <div class="nav-item">Friends</div>
-  <div class="nav-item">Settings</div>
-</nav>
-
-<header class="hero" style="background-image:linear-gradient(0deg, rgba(5,7,13,.2), rgba(5,7,13,.2)), url('Cyberpunk 2077.jpg')">
-  <div class="hero-content">
-    <span class="eyebrow">Featured</span>
-    <h1>Play PC Games on Your Browser</h1>
-    <p>Stream your full library straight from the browser — no downloads, no installs.</p>
-    <button id="viewAllBtn" class="play-btn">
-      <svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg>
-      View all games
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+  </div>
+  <nav class="tabs">
+    <button class="tab active">Home</button>
+    <button class="tab">Library</button>
+    <button class="tab">Store</button>
+    <button class="tab">Friends</button>
+    <button class="tab">Settings</button>
+  </nav>
+  <div class="topbar-right">
+    <button class="icon-btn" aria-label="Search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
+    <button class="icon-btn" aria-label="Notifications">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    </button>
+    <div class="avatar">A</div>
   </div>
 </header>
 
-<section class="shelf">
-  <h2>Your Library</h2>
-  <div class="tile-row">
-    <div class="tile" data-loading="CP2077loading.mp4" style="background-image:url('Cyberpunk 2077.jpg')">
-      <span class="tile-label">Cyberpunk 2077</span>
+<main>
+  <section class="hero">
+    <div class="hero-bg" style="background-image:url('Cyberpunk 2077.jpg')"></div>
+    <div class="hero-content">
+      <span class="eyebrow">Featured</span>
+      <h1>Play PC Games on Your Browser</h1>
+      <p>Stream your full library straight from the browser — no downloads, no installs.</p>
+      <div class="chips">
+        <span class="chip">4K · 60 FPS</span>
+        <span class="chip">Ray Tracing</span>
+        <span class="chip">Instant Play</span>
+      </div>
+      <div class="hero-actions">
+        <button id="viewAllBtn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg>
+          View all games
+        </button>
+        <button class="btn btn-ghost">Add to Library</button>
+      </div>
     </div>
-    <div class="tile" data-loading="GtaLoading.mp4" style="background-image:url('GtaV.png')">
-      <span class="tile-label">Grand Theft Auto V</span>
-    </div>
-    <div class="tile" data-loading="Mcloading.mp4" style="background-image:url('Minecraft.jpg')">
-      <span class="tile-label">Minecraft</span>
-    </div>
-    <div class="tile" data-loading="RdrLoading.mp4" style="background-image:url('Red dead Redemption 2.jpg')">
-      <span class="tile-label">Red Dead Redemption 2</span>
-    </div>
-  </div>
-</section>
+  </section>
 
-<div class="controller-toggle">
-  <span>Controller / Gamepad mode</span>
-  <label class="switch">
-    <input type="checkbox" id="padToggle">
-    <span class="slider"></span>
-  </label>
-</div>
+  <section class="shelf">
+    <div class="shelf-head">
+      <h2>Your Library</h2>
+      <span class="shelf-count">4 games</span>
+    </div>
+    <div class="tile-row" id="tileRow">
+      <div class="tile" data-loading="CP2077loading.mp4" data-bg="Cyberpunk 2077.jpg"
+           style="background-image:url('Cyberpunk 2077.jpg')">
+        <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="tile-label">Cyberpunk 2077</span>
+      </div>
+      <div class="tile" data-loading="GtaLoading.mp4" data-bg="GtaV.png"
+           style="background-image:url('GtaV.png')">
+        <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="tile-label">Grand Theft Auto V</span>
+      </div>
+      <div class="tile" data-loading="Mcloading.mp4" data-bg="Minecraft.jpg"
+           style="background-image:url('Minecraft.jpg')">
+        <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="tile-label">Minecraft</span>
+      </div>
+      <div class="tile" data-loading="RdrLoading.mp4" data-bg="Red dead Redemption 2.jpg"
+           style="background-image:url('Red dead Redemption 2.jpg')">
+        <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="tile-label">Red Dead Redemption 2</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="controller-toggle">
+    <span>Controller / Gamepad mode</span>
+    <label class="switch">
+      <input type="checkbox" id="padToggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+</main>
 
 <footer>© 2026 — Browser Game Streaming</footer>
 
@@ -209,90 +450,237 @@
 
 <!-- prank overlay -->
 <div id="prankOverlay">
-  <video id="prankVideo" playsinline></video>
+  <video id="prankVideo" playsinline webkit-playsinline preload="auto"></video>
+  <div class="prank-loader"></div>
   <button id="exitPrank">Tap to stop</button>
 </div>
 
 <script>
-const viewAllBtn = document.getElementById('viewAllBtn');
-const tiles = document.querySelectorAll('.tile');
-const overlay = document.getElementById('prankOverlay');
-const video = document.getElementById('prankVideo');
-const exitBtn = document.getElementById('exitPrank');
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+const ambient   = document.getElementById('ambient');
+const viewAllBtn= document.getElementById('viewAllBtn');
+const tiles     = document.querySelectorAll('.tile');
+const tileRow   = document.getElementById('tileRow');
+const overlay   = document.getElementById('prankOverlay');
+const video     = document.getElementById('prankVideo');
+const exitBtn   = document.getElementById('exitPrank');
 const padToggle = document.getElementById('padToggle');
 const virtualController = document.getElementById('virtualController');
 
 const MAIN_VIDEO = 'MainVideo.mp4';
+const HERO_IMAGE = 'Cyberpunk 2077.jpg';
 
-/* fullscreen the whole overlay (video + stop button), so the
-   button still renders once fullscreen kicks in */
+/* =========================================================
+   AMBIENT BACKGROUND (PS5-style dynamic backdrop)
+   ========================================================= */
+function setAmbient(url){
+  if (!url) return;
+  ambient.style.backgroundImage = `url("${url}")`;
+}
+setAmbient(HERO_IMAGE);
+
+tiles.forEach(tile => {
+  const bg = tile.dataset.bg;
+  tile.addEventListener('mouseenter', () => setAmbient(bg));
+  tile.addEventListener('focus', () => setAmbient(bg));
+});
+tileRow.addEventListener('mouseleave', () => setAmbient(HERO_IMAGE));
+
+/* =========================================================
+   PRANK VIDEO ENGINE
+   ========================================================= */
+let prankActive   = false;
+let stage         = 'idle';      // 'idle' | 'loading' | 'main'
+let exitTimer     = null;
+let watchdogTimer = null;
+
+function clearTimers(){
+  clearTimeout(exitTimer);
+  clearTimeout(watchdogTimer);
+  exitTimer = watchdogTimer = null;
+}
+
+function showExit(delay){
+  clearTimeout(exitTimer);
+  exitBtn.style.display = 'none';
+  exitTimer = setTimeout(() => {
+    if (prankActive) exitBtn.style.display = 'inline-flex';
+  }, delay);
+}
+
 function enterFullscreen(){
-  if (overlay.requestFullscreen){ overlay.requestFullscreen().catch(()=>{}); return; }
-  if (overlay.webkitRequestFullscreen){ overlay.webkitRequestFullscreen(); return; }
-  if (video.webkitEnterFullscreen){ video.webkitEnterFullscreen(); return; } // old iOS Safari fallback
-  if (video.requestFullscreen){ video.requestFullscreen().catch(()=>{}); return; }
+  try{
+    if (overlay.requestFullscreen)       { overlay.requestFullscreen().catch(()=>{}); return; }
+    if (overlay.webkitRequestFullscreen) { overlay.webkitRequestFullscreen(); return; }
+    if (overlay.msRequestFullscreen)     { overlay.msRequestFullscreen(); return; }
+  }catch(e){ /* ignore */ }
 }
 
-function playClip(src, onDone){
+/* ---------------------------------------------------------
+   playClip()
+   ---------------------------------------------------------
+   FIX: the old version set video.currentTime = 0 right after
+   changing the source. At that moment readyState is HAVE_NOTHING
+   and the assignment throws InvalidStateError, which aborted the
+   whole function BEFORE play() ran — that is why the main video
+   never started after the loading clip finished.
+   Now: no manual currentTime, explicit load(), the ended handler
+   is attached BEFORE playback starts, and play() rejection is
+   handled (retry muted).
+   --------------------------------------------------------- */
+function playClip(src, { loop = false, onEnded = null } = {}){
   video.onended = null;
+  video.onerror = null;
+  video.pause();
+
+  video.loop   = loop;
+  video.muted  = false;
+  video.volume = 1;
+
   video.src = src;
-  video.muted = false;
-  video.volume = 1.0;
-  video.currentTime = 0;
-  video.play().catch(()=>{});
-  if (onDone) video.onended = onDone;
+  video.load();                       // reset element + start fetching new source
+
+  if (onEnded){
+    video.onended = () => {
+      video.onended = null;
+      onEnded();
+    };
+  }
+
+  const p = video.play();
+  if (p && typeof p.catch === 'function'){
+    p.catch(() => {
+      // Autoplay-with-sound was blocked -> retry muted so it still plays.
+      video.muted = true;
+      const p2 = video.play();
+      if (p2 && typeof p2.catch === 'function'){
+        p2.catch(err => console.warn('[prank] playback blocked:', err));
+      }
+    });
+  }
 }
 
-/* "View all games" — straight to the main clip, no loading screen */
-function startMainPrank(){
-  overlay.classList.add('active');
-  enterFullscreen();
-  playClip(MAIN_VIDEO);
-  setTimeout(() => { exitBtn.style.display = 'inline-block'; }, 4000);
+function goMain(){
+  if (!prankActive) return;
+  stage = 'main';
+  clearTimeout(watchdogTimer);
+  watchdogTimer = null;
+
+  playClip(MAIN_VIDEO, { loop: true });
+  showExit(4000);
 }
 
-/* clicking a specific game — its loading clip plays first, then
-   chains into the main clip once the loading clip ends */
-function startGamePrank(loadingSrc){
+function startPrank(loadingSrc){
+  if (prankActive) return;
+
+  prankActive = true;
+  stage = loadingSrc ? 'loading' : 'main';
+
+  clearTimers();
   overlay.classList.add('active');
+  overlay.classList.remove('buffering');
+  exitBtn.style.display = 'none';
+  document.documentElement.classList.add('pranking');
+
   enterFullscreen();
-  playClip(loadingSrc, () => {
-    playClip(MAIN_VIDEO);
-    setTimeout(() => { exitBtn.style.display = 'inline-block'; }, 4000);
-  });
+
+  if (loadingSrc){
+    playClip(loadingSrc, { loop: false, onEnded: goMain });
+
+    // Watchdog: if the loading clip never actually starts (stalled /
+    // missing file), jump to the main video instead of hanging forever.
+    watchdogTimer = setTimeout(() => {
+      if (prankActive && stage === 'loading' && video.currentTime < 0.05){
+        console.warn('[prank] loading clip stalled — skipping to main video');
+        goMain();
+      }
+    }, 6000);
+  } else {
+    goMain();
+  }
 }
 
 function stopPrank(){
+  prankActive = false;
+  stage = 'idle';
+  clearTimers();
+
   video.onended = null;
   video.pause();
-  video.currentTime = 0;
-  overlay.classList.remove('active');
+
+  try {
+    video.removeAttribute('src');
+    video.load();                     // fully release the media resource
+  } catch(e){}
+
+  overlay.classList.remove('active', 'buffering');
   exitBtn.style.display = 'none';
-  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  document.documentElement.classList.remove('pranking');
+
+  if (document.fullscreenElement){
+    document.exitFullscreen().catch(()=>{});
+  } else if (document.webkitFullscreenElement){
+    document.webkitExitFullscreen && document.webkitExitFullscreen();
+  }
 }
 
-viewAllBtn.addEventListener('click', startMainPrank);
-tiles.forEach(t => t.addEventListener('click', () => startGamePrank(t.dataset.loading)));
+/* -------- video element events -------- */
+video.addEventListener('error', () => {
+  if (!prankActive) return;
+  if (stage === 'loading'){
+    // loading clip is missing / unsupported -> go straight to main
+    console.warn('[prank] loading clip failed — falling back to main video');
+    goMain();
+  } else {
+    // main clip failed too — at least give the user a way out
+    showExit(1200);
+  }
+});
+video.addEventListener('waiting', () => {
+  if (prankActive) overlay.classList.add('buffering');
+});
+video.addEventListener('playing', () => overlay.classList.remove('buffering'));
+video.addEventListener('canplay', () => overlay.classList.remove('buffering'));
+
+/* -------- triggers -------- */
+viewAllBtn.addEventListener('click', () => startPrank(null));
+tiles.forEach(tile => {
+  tile.addEventListener('click', () => startPrank(tile.dataset.loading));
+});
 exitBtn.addEventListener('click', stopPrank);
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && overlay.classList.contains('active')) stopPrank();
+
+/* -------- fullscreen exits -------- */
+['fullscreenchange','webkitfullscreenchange'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl && prankActive) stopPrank();
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && prankActive) stopPrank();
 });
 
-/* controller toggle — only shows/hides the fake pad, no real function */
+/* =========================================================
+   CONTROLLER TOGGLE (cosmetic)
+   ========================================================= */
 padToggle.addEventListener('change', () => {
   virtualController.classList.toggle('show', padToggle.checked);
 });
 
-/* draggable joystick knob — visual feel only, not wired to anything */
+/* =========================================================
+   DRAGGABLE JOYSTICK (visual only)
+   ========================================================= */
 const stickZone = document.getElementById('vcStickZone');
-const knob = document.getElementById('vcKnob');
+const knob      = document.getElementById('vcKnob');
 let dragging = false, originX = 0, originY = 0, maxDist = 0;
 
-function stickStart(e){
+function stickStart(){
   dragging = true;
   const rect = stickZone.getBoundingClientRect();
-  originX = rect.left + rect.width / 2;
-  originY = rect.top + rect.height / 2;
+  originX = rect.left + rect.width  / 2;
+  originY = rect.top  + rect.height / 2;
   maxDist = rect.width / 2 - 27;
 }
 function stickMove(e){
@@ -300,20 +688,21 @@ function stickMove(e){
   const point = e.touches ? e.touches[0] : e;
   const dx = point.clientX - originX;
   const dy = point.clientY - originY;
-  const dist = Math.min(Math.hypot(dx, dy), maxDist);
+  const dist  = Math.min(Math.hypot(dx, dy), maxDist);
   const angle = Math.atan2(dy, dx);
-  knob.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+  knob.style.transform =
+    `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
 }
 function stickEnd(){
   dragging = false;
   knob.style.transform = 'translate(0,0)';
 }
-stickZone.addEventListener('touchstart', stickStart, {passive:true});
-stickZone.addEventListener('touchmove', stickMove, {passive:true});
-stickZone.addEventListener('touchend', stickEnd);
-stickZone.addEventListener('mousedown', stickStart);
+stickZone.addEventListener('touchstart', stickStart, { passive:true });
+stickZone.addEventListener('touchmove',  stickMove,  { passive:true });
+stickZone.addEventListener('touchend',   stickEnd);
+stickZone.addEventListener('mousedown',  stickStart);
 window.addEventListener('mousemove', stickMove);
-window.addEventListener('mouseup', stickEnd);
+window.addEventListener('mouseup',   stickEnd);
 </script>
 
 </body>
