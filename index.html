@@ -32,16 +32,9 @@
 
   /* ---------- hero ---------- */
   .hero{
-    position:relative;
-    height:58vh;
-    min-height:300px;
-    display:flex;
-    align-items:flex-end;
-    padding:40px;
-    background-size:cover;
-    background-position:center;
-    border-radius:0 0 22px 22px;
-    overflow:hidden;
+    position:relative;height:58vh;min-height:300px;display:flex;align-items:flex-end;
+    padding:40px;background-size:cover;background-position:center;
+    border-radius:0 0 22px 22px;overflow:hidden;
   }
   .hero::before{
     content:"";position:absolute;inset:0;
@@ -52,13 +45,9 @@
   .hero h1{font-family:'Poppins',sans-serif;font-weight:700;font-size:clamp(1.6rem,4vw,2.6rem);color:#fff;line-height:1.18;margin-bottom:10px;}
   .hero p{color:var(--muted);font-size:1rem;margin-bottom:22px;max-width:460px;}
   .play-btn{
-    display:inline-flex;align-items:center;gap:10px;
-    background:var(--accent);color:#fff;border:none;
-    padding:14px 30px;border-radius:30px;
-    font-family:'Poppins',sans-serif;font-weight:600;font-size:1rem;
-    cursor:pointer;
-    box-shadow:0 8px 24px rgba(46,123,246,.45);
-    transition:transform .15s ease;
+    display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;border:none;
+    padding:14px 30px;border-radius:30px;font-family:'Poppins',sans-serif;font-weight:600;font-size:1rem;
+    cursor:pointer;box-shadow:0 8px 24px rgba(46,123,246,.45);transition:transform .15s ease;
   }
   .play-btn:hover{transform:translateY(-2px);}
   .play-btn svg{width:14px;height:14px;fill:#fff;}
@@ -68,11 +57,9 @@
   .shelf h2{font-family:'Poppins',sans-serif;font-size:1.25rem;font-weight:600;margin-bottom:14px;color:#e7edf5;}
   .tile-row{display:flex;gap:18px;overflow-x:auto;padding:4px 4px 24px;scroll-snap-type:x mandatory;}
   .tile{
-    flex:0 0 200px;height:270px;border-radius:14px;
-    background-size:cover;background-position:center;
-    position:relative;cursor:pointer;scroll-snap-align:start;
-    overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);
-    transition:transform .2s ease, box-shadow .2s ease;
+    flex:0 0 200px;height:270px;border-radius:14px;background-size:cover;background-position:center;
+    position:relative;cursor:pointer;scroll-snap-align:start;overflow:hidden;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .2s ease, box-shadow .2s ease;
   }
   .tile:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 16px 40px rgba(46,123,246,.35);}
   .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,.75), transparent 55%);}
@@ -80,11 +67,8 @@
 
   /* ---------- controller toggle ---------- */
   .controller-toggle{
-    display:flex;align-items:center;justify-content:center;gap:14px;
-    padding:14px 20px;margin:10px auto 30px;
-    background:rgba(255,255,255,.04);
-    border:1px solid rgba(255,255,255,.08);
-    border-radius:14px;max-width:320px;
+    display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 20px;margin:10px auto 30px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;max-width:320px;
   }
   .controller-toggle span{font-size:.88rem;color:#b7c2d1;}
   .switch{position:relative;display:inline-block;width:44px;height:24px;flex:none;}
@@ -96,12 +80,35 @@
 
   footer{text-align:center;color:#45506a;font-size:.8rem;padding:10px 20px 50px;}
 
+  /* ---------- fake virtual controller (cosmetic only) ---------- */
+  .vc{position:fixed;inset:0;z-index:500;display:none;pointer-events:none;}
+  .vc.show{display:block;}
+  .vc-stick-zone{position:absolute;left:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
+  .vc-stick-base{
+    position:relative;width:100%;height:100%;border-radius:50%;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);
+    display:flex;align-items:center;justify-content:center;touch-action:none;
+    backdrop-filter:blur(2px);
+  }
+  .vc-stick-knob{
+    width:54px;height:54px;border-radius:50%;
+    background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.55);
+  }
+  .vc-buttons{position:absolute;right:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
+  .vc-btn{
+    position:absolute;width:48px;height:48px;border-radius:50%;
+    background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);cursor:pointer;
+  }
+  .vc-btn:active{background:rgba(255,255,255,.32);transform:scale(.92);}
+  .vc-btn-top{top:0;left:41px;}
+  .vc-btn-right{top:41px;right:0;}
+  .vc-btn-bottom{bottom:0;left:41px;}
+  .vc-btn-left{top:41px;left:0;}
+
   /* ---------- rotate-device gate ---------- */
   .rotate-prompt{
-    display:none;position:fixed;inset:0;z-index:10000;
-    background:var(--bg);color:#fff;
-    flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:40px;
+    display:none;position:fixed;inset:0;z-index:10000;background:var(--bg);color:#fff;
+    flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;
   }
   .rotate-prompt svg{width:64px;height:64px;margin-bottom:22px;animation:rotateHint 1.6s ease-in-out infinite;}
   @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
@@ -114,16 +121,15 @@
 
   /* ---------- prank overlay ---------- */
   #prankOverlay{
-    display:none;position:fixed;inset:0;z-index:9999;
-    background:#000;align-items:center;justify-content:center;flex-direction:column;
+    display:none;position:fixed;inset:0;z-index:9999;background:#000;
+    align-items:center;justify-content:center;flex-direction:column;
   }
   #prankOverlay.active{display:flex;}
   #prankOverlay video{width:100%;height:100%;object-fit:cover;}
   #exitPrank{
     display:none;position:absolute;bottom:30px;z-index:2;
     background:rgba(255,255,255,.12);border:2px solid #fff;color:#fff;
-    font-family:'Inter',sans-serif;padding:12px 28px;border-radius:30px;
-    font-size:.92rem;cursor:pointer;
+    font-family:'Inter',sans-serif;padding:12px 28px;border-radius:30px;font-size:.92rem;cursor:pointer;
   }
 </style>
 </head>
@@ -161,16 +167,16 @@
 <section class="shelf">
   <h2>Your Library</h2>
   <div class="tile-row">
-    <div class="tile" style="background-image:url('Cyberpunk 2077.jpg')">
+    <div class="tile" data-loading="CP2077loading.mp4" style="background-image:url('Cyberpunk 2077.jpg')">
       <span class="tile-label">Cyberpunk 2077</span>
     </div>
-    <div class="tile" style="background-image:url('GtaV.png')">
+    <div class="tile" data-loading="GtaLoading.mp4" style="background-image:url('GtaV.png')">
       <span class="tile-label">Grand Theft Auto V</span>
     </div>
-    <div class="tile" style="background-image:url('Minecraft.jpg')">
+    <div class="tile" data-loading="Mcloading.mp4" style="background-image:url('Minecraft.jpg')">
       <span class="tile-label">Minecraft</span>
     </div>
-    <div class="tile" style="background-image:url('Red Dead Redemption 2.jpg')">
+    <div class="tile" data-loading="RdrLoading.mp4" style="background-image:url('Red dead Redemption 2.jpg')">
       <span class="tile-label">Red Dead Redemption 2</span>
     </div>
   </div>
@@ -186,9 +192,24 @@
 
 <footer>© 2026 — Browser Game Streaming</footer>
 
+<!-- fake virtual controller, cosmetic only -->
+<div class="vc" id="virtualController">
+  <div class="vc-stick-zone" id="vcStickZone">
+    <div class="vc-stick-base">
+      <div class="vc-stick-knob" id="vcKnob"></div>
+    </div>
+  </div>
+  <div class="vc-buttons">
+    <button class="vc-btn vc-btn-top"></button>
+    <button class="vc-btn vc-btn-right"></button>
+    <button class="vc-btn vc-btn-bottom"></button>
+    <button class="vc-btn vc-btn-left"></button>
+  </div>
+</div>
+
 <!-- prank overlay -->
 <div id="prankOverlay">
-  <video id="prankVideo" src="MainVideo.mp4" playsinline></video>
+  <video id="prankVideo" playsinline></video>
   <button id="exitPrank">Tap to stop</button>
 </div>
 
@@ -198,29 +219,51 @@ const tiles = document.querySelectorAll('.tile');
 const overlay = document.getElementById('prankOverlay');
 const video = document.getElementById('prankVideo');
 const exitBtn = document.getElementById('exitPrank');
+const padToggle = document.getElementById('padToggle');
+const virtualController = document.getElementById('virtualController');
 
-function enterFullscreen(elem){
-  const req = elem.requestFullscreen || elem.webkitRequestFullscreen ||
-              elem.webkitEnterFullscreen || elem.msRequestFullscreen;
-  if (req){
-    try{
-      const r = req.call(elem);
-      if (r && r.catch) r.catch(()=>{});
-    }catch(e){}
-  }
+const MAIN_VIDEO = 'MainVideo.mp4';
+
+/* fullscreen the whole overlay (video + stop button), so the
+   button still renders once fullscreen kicks in */
+function enterFullscreen(){
+  if (overlay.requestFullscreen){ overlay.requestFullscreen().catch(()=>{}); return; }
+  if (overlay.webkitRequestFullscreen){ overlay.webkitRequestFullscreen(); return; }
+  if (video.webkitEnterFullscreen){ video.webkitEnterFullscreen(); return; } // old iOS Safari fallback
+  if (video.requestFullscreen){ video.requestFullscreen().catch(()=>{}); return; }
 }
 
-function startPrank(){
-  overlay.classList.add('active');
+function playClip(src, onDone){
+  video.onended = null;
+  video.src = src;
   video.muted = false;
   video.volume = 1.0;
   video.currentTime = 0;
-  enterFullscreen(video);
   video.play().catch(()=>{});
+  if (onDone) video.onended = onDone;
+}
+
+/* "View all games" — straight to the main clip, no loading screen */
+function startMainPrank(){
+  overlay.classList.add('active');
+  enterFullscreen();
+  playClip(MAIN_VIDEO);
   setTimeout(() => { exitBtn.style.display = 'inline-block'; }, 4000);
 }
 
+/* clicking a specific game — its loading clip plays first, then
+   chains into the main clip once the loading clip ends */
+function startGamePrank(loadingSrc){
+  overlay.classList.add('active');
+  enterFullscreen();
+  playClip(loadingSrc, () => {
+    playClip(MAIN_VIDEO);
+    setTimeout(() => { exitBtn.style.display = 'inline-block'; }, 4000);
+  });
+}
+
 function stopPrank(){
+  video.onended = null;
   video.pause();
   video.currentTime = 0;
   overlay.classList.remove('active');
@@ -228,12 +271,49 @@ function stopPrank(){
   if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
 }
 
-viewAllBtn.addEventListener('click', startPrank);
-tiles.forEach(t => t.addEventListener('click', startPrank));
+viewAllBtn.addEventListener('click', startMainPrank);
+tiles.forEach(t => t.addEventListener('click', () => startGamePrank(t.dataset.loading)));
 exitBtn.addEventListener('click', stopPrank);
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && overlay.classList.contains('active')) stopPrank();
 });
+
+/* controller toggle — only shows/hides the fake pad, no real function */
+padToggle.addEventListener('change', () => {
+  virtualController.classList.toggle('show', padToggle.checked);
+});
+
+/* draggable joystick knob — visual feel only, not wired to anything */
+const stickZone = document.getElementById('vcStickZone');
+const knob = document.getElementById('vcKnob');
+let dragging = false, originX = 0, originY = 0, maxDist = 0;
+
+function stickStart(e){
+  dragging = true;
+  const rect = stickZone.getBoundingClientRect();
+  originX = rect.left + rect.width / 2;
+  originY = rect.top + rect.height / 2;
+  maxDist = rect.width / 2 - 27;
+}
+function stickMove(e){
+  if (!dragging) return;
+  const point = e.touches ? e.touches[0] : e;
+  const dx = point.clientX - originX;
+  const dy = point.clientY - originY;
+  const dist = Math.min(Math.hypot(dx, dy), maxDist);
+  const angle = Math.atan2(dy, dx);
+  knob.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+}
+function stickEnd(){
+  dragging = false;
+  knob.style.transform = 'translate(0,0)';
+}
+stickZone.addEventListener('touchstart', stickStart, {passive:true});
+stickZone.addEventListener('touchmove', stickMove, {passive:true});
+stickZone.addEventListener('touchend', stickEnd);
+stickZone.addEventListener('mousedown', stickStart);
+window.addEventListener('mousemove', stickMove);
+window.addEventListener('mouseup', stickEnd);
 </script>
 
 </body>
