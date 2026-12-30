@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Play PC Games on Your Browser</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
     --accent:#2e7bf6;
     --accent-2:#5ee7ff;
   }
-  *{box-sizing:border-box;margin:0;padding:0;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
   html{height:100%;background:var(--bg);}
   body{
     height:100%;
@@ -108,6 +108,7 @@
     background-size:cover;background-position:center;
     transform:scale(1.04);
     transition:transform 14s ease;
+    background-color:#0d1526;
   }
   .hero:hover .hero-bg{transform:scale(1.1);}
   .hero::after{
@@ -184,6 +185,7 @@
   .tile{
     position:relative;flex:0 0 220px;height:280px;
     border-radius:20px;background-size:cover;background-position:center;
+    background-color:#101828;
     cursor:pointer;overflow:hidden;scroll-snap-align:start;
     border:1px solid rgba(255,255,255,.08);
     box-shadow:0 16px 40px rgba(0,0,0,.5);
@@ -243,41 +245,205 @@
     padding:26px 20px 50px;
   }
 
-  /* ---------- fake virtual controller ---------- */
-  .vc{position:fixed;inset:0;z-index:500;display:none;pointer-events:none;}
+  /* =========================================================
+     FULLSCREEN PLAYER STAGE (video + canvas fallback + pad)
+     ========================================================= */
+  #playerStage{
+    position:fixed;inset:0;z-index:9990;
+    display:none;background:#000;
+    width:100vw;height:100dvh;
+    overflow:hidden;
+  }
+  #playerStage.active{display:block;}
+
+  #prankVideo{
+    width:100%;height:100%;object-fit:cover;background:#000;
+    display:block;
+  }
+  #fallbackCanvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:none;background:#000;
+  }
+  #fallbackCanvas.show{display:block;}
+
+  .stage-loader{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:48px;height:48px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.16);
+    border-top-color:var(--accent-2);
+    animation:spin .8s linear infinite;
+    display:none;pointer-events:none;z-index:3;
+  }
+  #playerStage.buffering .stage-loader{display:block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  #unmuteBtn{
+    display:none;position:absolute;top:18px;right:18px;z-index:6;
+    padding:10px 16px;border-radius:999px;
+    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:.82rem;font-family:'Inter',sans-serif;
+    cursor:pointer;backdrop-filter:blur(8px);
+  }
+  #unmuteBtn.show{display:inline-flex;align-items:center;gap:6px;}
+
+  #exitPrank{
+    display:none;position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    z-index:6;
+    padding:12px 26px;border-radius:999px;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.4);
+    color:#fff;font-family:'Inter',sans-serif;font-size:.9rem;font-weight:500;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    cursor:pointer;transition:.2s;
+  }
+  #exitPrank.show{display:inline-flex;}
+  #exitPrank:hover{background:rgba(255,255,255,.25);}
+
+  #assetToast{
+    display:none;position:absolute;top:18px;left:18px;z-index:6;
+    padding:9px 14px;border-radius:10px;
+    background:rgba(180,40,40,.82);border:1px solid rgba(255,255,255,.25);
+    color:#fff;font-size:.76rem;max-width:70vw;
+    backdrop-filter:blur(8px);pointer-events:none;
+  }
+  #assetToast.show{display:block;}
+
+  /* =========================================================
+     VIRTUAL GAMEPAD (MATCHES UPLOADED IMAGE)
+     ========================================================= */
+  .vc{
+    position:fixed;inset:0;z-index:10050;
+    display:none;pointer-events:none;
+    user-select:none;-webkit-user-select:none;
+    font-family:'Inter',system-ui,sans-serif;
+  }
   .vc.show{display:block;}
-  .vc-stick-zone{position:absolute;left:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
-  .vc-stick-base{
-    position:relative;width:100%;height:100%;border-radius:50%;
-    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.14), rgba(255,255,255,.05));
-    border:2px solid rgba(255,255,255,.22);
-    display:flex;align-items:center;justify-content:center;
-    touch-action:none;
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 2px 10px rgba(255,255,255,.08);
-  }
-  .vc-stick-knob{
-    width:54px;height:54px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%, #ffffff, #b9c6d8);
-    border:2px solid rgba(255,255,255,.6);
-    box-shadow:0 6px 18px rgba(0,0,0,.45);
-  }
-  .vc-buttons{position:absolute;right:24px;bottom:24px;width:130px;height:130px;pointer-events:auto;}
+
   .vc-btn{
-    position:absolute;width:48px;height:48px;border-radius:50%;
-    background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);
-    cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    transition:transform .1s, background .15s;
+    position:absolute;
+    width:clamp(44px, 7.2vmin, 66px);
+    height:clamp(44px, 7.2vmin, 66px);
+    border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.52);
+    background:rgba(8,10,16,.28);
+    color:rgba(255,255,255,.8);
+    font-size:clamp(11px, 1.6vmin, 15px);
+    font-weight:500;
+    display:grid;place-items:center;
+    pointer-events:auto;cursor:pointer;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    box-shadow:inset 0 0 14px rgba(255,255,255,.05);
+    transition:transform .08s ease, background .12s ease, border-color .12s;
+    transform:translate(-50%,-50%);
   }
-  .vc-btn:active{background:rgba(94,231,255,.35);transform:scale(.9);}
-  .vc-btn-top{top:0;left:41px;}
-  .vc-btn-right{top:41px;right:0;}
-  .vc-btn-bottom{bottom:0;left:41px;}
-  .vc-btn-left{top:41px;left:0;}
+  .vc-btn:active,.vc-btn.pressed{
+    background:rgba(255,255,255,.28);
+    border-color:#fff;
+    transform:translate(-50%,-50%) scale(.92);
+  }
+  .vc-btn svg{
+    width:42%;height:42%;
+    stroke:rgba(255,255,255,.82);
+    fill:none;stroke-width:2.2;
+    stroke-linecap:round;stroke-linejoin:round;
+    pointer-events:none;
+  }
+
+  /* Left side */
+  .vc-lt{left:5.5%;top:20%;}
+  .vc-lb{left:19%;top:20%;}
+
+  /* D-pad */
+  .vc-dpad-up{left:13%;top:35%;}
+  .vc-dpad-left{left:6%;top:47%;}
+  .vc-dpad-right{left:20%;top:47%;}
+  .vc-dpad-down{left:13%;top:59%;}
+
+  .vc-l3{left:5.5%;top:81%;}
+
+  /* Right side */
+  .vc-rb{left:81%;top:20%;}
+  .vc-rt{left:94.5%;top:20%;}
+
+  /* Face buttons diamond */
+  .vc-y{left:87%;top:34%;}
+  .vc-x{left:80%;top:46%;}
+  .vc-b{left:94%;top:46%;}
+  .vc-a{left:87%;top:58%;}
+
+  .vc-r3{left:94.5%;top:81%;}
+
+  /* Center top media pills + logo */
+  .vc-pill{
+    position:absolute;
+    width:clamp(56px, 8.8vmin, 82px);
+    height:clamp(28px, 4.4vmin, 40px);
+    border-radius:999px;
+    border:1.5px solid rgba(255,255,255,.52);
+    background:rgba(8,10,16,.28);
+    display:grid;place-items:center;
+    pointer-events:auto;cursor:pointer;
+    transform:translate(-50%,-50%);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:background .12s, transform .08s;
+  }
+  .vc-pill:active{background:rgba(255,255,255,.28);transform:translate(-50%,-50%) scale(.94);}
+  .vc-pill svg{width:12px;height:12px;fill:rgba(255,255,255,.82);}
+  .vc-pill-left{left:42%;top:10%;}
+  .vc-pill-right{left:58%;top:10%;}
+
+  .vc-center-logo{
+    position:absolute;left:50%;top:10%;
+    width:clamp(44px, 6.8vmin, 62px);
+    height:clamp(44px, 6.8vmin, 62px);
+    border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.52);
+    background:rgba(8,10,16,.28);
+    display:grid;place-items:center;
+    transform:translate(-50%,-50%);
+    pointer-events:auto;cursor:pointer;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  }
+  .vc-center-logo svg{width:52%;height:52%;fill:none;stroke:rgba(255,255,255,.82);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* Analog Sticks (Concentric + Dotted Grey Knob) */
+  .vc-stick{
+    position:absolute;
+    width:clamp(112px, 20vmin, 170px);
+    height:clamp(112px, 20vmin, 170px);
+    border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.45);
+    background:rgba(0,0,0,.16);
+    transform:translate(-50%,-50%);
+    pointer-events:auto;
+    touch-action:none;
+    display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  }
+  .vc-stick::before{
+    content:"";position:absolute;inset:14%;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,.16);
+    pointer-events:none;
+  }
+  .vc-stick-left{left:26%;top:76%;}
+  .vc-stick-right{left:74%;top:76%;}
+
+  .vc-knob{
+    width:40%;height:40%;border-radius:50%;
+    background-color:rgba(182,182,182,.86);
+    border:1.5px solid rgba(255,255,255,.65);
+    background-image:
+      radial-gradient(rgba(70,70,70,.72) 2px, transparent 2.2px);
+    background-size:clamp(8px, 1.35vmin, 11px) clamp(8px, 1.35vmin, 11px);
+    background-position:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.45);
+    will-change:transform;
+    pointer-events:none;
+  }
 
   /* ---------- rotate-device gate ---------- */
   .rotate-prompt{
-    display:none;position:fixed;inset:0;z-index:10000;
+    display:none;position:fixed;inset:0;z-index:12000;
     background:var(--bg);color:#fff;
     flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:40px;
@@ -291,41 +457,11 @@
     .rotate-prompt{display:flex;}
   }
 
-  /* ---------- prank overlay ---------- */
-  #prankOverlay{
-    display:none;position:fixed;inset:0;z-index:9999;background:#000;
-    align-items:center;justify-content:center;
-  }
-  #prankOverlay.active{display:flex;}
-  #prankVideo{
-    width:100%;height:100%;object-fit:cover;background:#000;
-    display:block;
-  }
-  .prank-loader{
-    position:absolute;width:44px;height:44px;border-radius:50%;
-    border:3px solid rgba(255,255,255,.16);
-    border-top-color:var(--accent-2);
-    animation:spin .8s linear infinite;
-    display:none;pointer-events:none;
-  }
-  #prankOverlay.buffering .prank-loader{display:block;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-  #exitPrank{
-    display:none;position:absolute;bottom:36px;z-index:2;
-    padding:12px 26px;border-radius:999px;
-    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);
-    color:#fff;font-family:'Inter',sans-serif;font-size:.9rem;font-weight:500;
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    cursor:pointer;transition:.2s;
-  }
-  #exitPrank:hover{background:rgba(255,255,255,.22);}
-
   @keyframes riseIn{
     from{opacity:0;transform:translateY(18px);}
     to{opacity:1;transform:none;}
   }
 
-  /* ---------- small screens ---------- */
   @media (max-width: 760px){
     .topbar{padding:12px 18px;gap:14px;}
     .hero{margin:8px 18px 0;border-radius:22px;min-height:320px;}
@@ -373,7 +509,7 @@
 
 <main>
   <section class="hero">
-    <div class="hero-bg" style="background-image:url('Cyberpunk 2077.jpg')"></div>
+    <div class="hero-bg" id="heroBg" style="background-image:url('Cyberpunk%202077.jpg')"></div>
     <div class="hero-content">
       <span class="eyebrow">Featured</span>
       <h1>Play PC Games on Your Browser</h1>
@@ -400,7 +536,7 @@
     </div>
     <div class="tile-row" id="tileRow">
       <div class="tile" data-loading="CP2077loading.mp4" data-bg="Cyberpunk 2077.jpg"
-           style="background-image:url('Cyberpunk 2077.jpg')">
+           style="background-image:url('Cyberpunk%202077.jpg')">
         <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
         <span class="tile-label">Cyberpunk 2077</span>
       </div>
@@ -425,7 +561,7 @@
         <span class="tile-label">Minecraft</span>
       </div>
       <div class="tile" data-loading="RdrLoading.mp4" data-bg="Red dead Redemption 2.jpg"
-           style="background-image:url('Red dead Redemption 2.jpg')">
+           style="background-image:url('Red%20dead%20Redemption%202.jpg')">
         <span class="tile-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
         <span class="tile-label">Red Dead Redemption 2</span>
       </div>
@@ -443,55 +579,115 @@
 
 <footer>© 2026 — Browser Game Streaming</footer>
 
-<!-- fake virtual controller, cosmetic only -->
+<!-- =========================================================
+     VIRTUAL GAMEPAD OVERLAY (Matches uploaded image)
+     ========================================================= -->
 <div class="vc" id="virtualController">
-  <div class="vc-stick-zone" id="vcStickZone">
-    <div class="vc-stick-base">
-      <div class="vc-stick-knob" id="vcKnob"></div>
-    </div>
+  <!-- Left triggers -->
+  <button class="vc-btn vc-lt" data-key="LT">LT</button>
+  <button class="vc-btn vc-lb" data-key="LB">LB</button>
+
+  <!-- D-Pad -->
+  <button class="vc-btn vc-dpad-up" data-key="DPAD_UP" aria-label="Up">
+    <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
+  <button class="vc-btn vc-dpad-left" data-key="DPAD_LEFT" aria-label="Left">
+    <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <button class="vc-btn vc-dpad-right" data-key="DPAD_RIGHT" aria-label="Right">
+    <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+  <button class="vc-btn vc-dpad-down" data-key="DPAD_DOWN" aria-label="Down">
+    <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+
+  <button class="vc-btn vc-l3" data-key="L3">L3</button>
+
+  <!-- Left Analog Stick -->
+  <div class="vc-stick vc-stick-left" id="stickLeft">
+    <div class="vc-knob" id="knobLeft"></div>
   </div>
-  <div class="vc-buttons">
-    <button class="vc-btn vc-btn-top"></button>
-    <button class="vc-btn vc-btn-right"></button>
-    <button class="vc-btn vc-btn-bottom"></button>
-    <button class="vc-btn vc-btn-left"></button>
+
+  <!-- Top Center Controls -->
+  <button class="vc-pill vc-pill-left" data-key="BACK" aria-label="Back">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7z"/></svg>
+  </button>
+  <button class="vc-center-logo" data-key="HOME" aria-label="Gamepad">
+    <svg viewBox="0 0 24 24">
+      <path d="M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.2 2L14 14h-4l-1.8 2A3 3 0 0 1 3 14v-1a4 4 0 0 1 4-4z"/>
+      <path d="M8 11v2M7 12h2M15.5 11.5h.01M17 13h.01"/>
+    </svg>
+  </button>
+  <button class="vc-pill vc-pill-right" data-key="START" aria-label="Play">
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7z"/></svg>
+  </button>
+
+  <!-- Right Triggers -->
+  <button class="vc-btn vc-rb" data-key="RB">RB</button>
+  <button class="vc-btn vc-rt" data-key="RT">RT</button>
+
+  <!-- Face Buttons -->
+  <button class="vc-btn vc-y" data-key="Y">Y</button>
+  <button class="vc-btn vc-x" data-key="X">X</button>
+  <button class="vc-btn vc-b" data-key="B">B</button>
+  <button class="vc-btn vc-a" data-key="A">A</button>
+
+  <!-- Right Analog Stick -->
+  <div class="vc-stick vc-stick-right" id="stickRight">
+    <div class="vc-knob" id="knobRight"></div>
   </div>
+
+  <button class="vc-btn vc-r3" data-key="R3">R3</button>
 </div>
 
-<!-- prank overlay -->
-<div id="prankOverlay">
-  <video id="prankVideo" playsinline webkit-playsinline preload="auto"></video>
-  <div class="prank-loader"></div>
+<!-- =========================================================
+     FULLSCREEN PLAYER STAGE
+     ========================================================= -->
+<div id="playerStage">
+  <video id="prankVideo" playsinline webkit-playsinline muted preload="auto"></video>
+  <canvas id="fallbackCanvas"></canvas>
+  <div class="stage-loader"></div>
+  <button id="unmuteBtn">🔇 Tap for Sound</button>
+  <div id="assetToast"></div>
   <button id="exitPrank">Tap to stop</button>
 </div>
 
 <script>
 /* =========================================================
-   ELEMENTS
+   ELEMENTS & CONFIG
    ========================================================= */
-const ambient   = document.getElementById('ambient');
-const viewAllBtn= document.getElementById('viewAllBtn');
-const tiles     = document.querySelectorAll('.tile');
-const tileRow   = document.getElementById('tileRow');
-const shelfCount= document.getElementById('shelfCount');
-const overlay   = document.getElementById('prankOverlay');
-const video     = document.getElementById('prankVideo');
-const exitBtn   = document.getElementById('exitPrank');
-const padToggle = document.getElementById('padToggle');
+const ambient      = document.getElementById('ambient');
+const heroBg       = document.getElementById('heroBg');
+const viewAllBtn   = document.getElementById('viewAllBtn');
+const tiles        = document.querySelectorAll('.tile');
+const tileRow      = document.getElementById('tileRow');
+const shelfCount   = document.getElementById('shelfCount');
+const playerStage  = document.getElementById('playerStage');
+const video        = document.getElementById('prankVideo');
+const fallbackCanvas = document.getElementById('fallbackCanvas');
+const unmuteBtn    = document.getElementById('unmuteBtn');
+const exitBtn      = document.getElementById('exitPrank');
+const assetToast   = document.getElementById('assetToast');
+const padToggle    = document.getElementById('padToggle');
 const virtualController = document.getElementById('virtualController');
 
-const MAIN_VIDEO = 'MainVideo.mp4';
-const HERO_IMAGE = 'Cyberpunk 2077.jpg';
+const MAIN_VIDEO   = 'MainVideo.mp4';
+const HERO_IMAGE   = 'Cyberpunk 2077.jpg';
 
-/* keep the library counter accurate even if you add/remove tiles later */
 if (shelfCount) shelfCount.textContent = `${tiles.length} games`;
 
+/* Helper: URL-encode filenames so spaces don't cause 404 on shared hosts */
+function assetUrl(name){
+  if (!name) return '';
+  return encodeURI(name);
+}
+
 /* =========================================================
-   AMBIENT BACKGROUND (PS5-style dynamic backdrop)
+   AMBIENT BACKGROUND + IMAGE 404 FALLBACK
    ========================================================= */
-function setAmbient(url){
-  if (!url) return;
-  ambient.style.backgroundImage = `url("${url}")`;
+function setAmbient(name){
+  if (!name) return;
+  ambient.style.backgroundImage = `url("${assetUrl(name)}")`;
 }
 setAmbient(HERO_IMAGE);
 
@@ -503,12 +699,18 @@ tiles.forEach(tile => {
 tileRow.addEventListener('mouseleave', () => setAmbient(HERO_IMAGE));
 
 /* =========================================================
-   PRANK VIDEO ENGINE
+   PRANK VIDEO ENGINE (FIXED CHAINING + 404 FALLBACK)
    ========================================================= */
-let prankActive   = false;
-let stage         = 'idle';      // 'idle' | 'loading' | 'main'
-let exitTimer     = null;
-let watchdogTimer = null;
+let prankActive    = false;
+let stage          = 'idle'; // 'idle' | 'loading' | 'main' | 'fallback'
+let clipToken      = 0;
+let exitTimer      = null;
+let watchdogTimer  = null;
+let didEnterFs     = false;
+let fsEnteredTime  = 0;
+let canvasRAF      = null;
+let audioCtx       = null;
+let fallbackStart  = 0;
 
 function clearTimers(){
   clearTimeout(exitTimer);
@@ -518,61 +720,100 @@ function clearTimers(){
 
 function showExit(delay){
   clearTimeout(exitTimer);
-  exitBtn.style.display = 'none';
+  exitBtn.classList.remove('show');
   exitTimer = setTimeout(() => {
-    if (prankActive) exitBtn.style.display = 'inline-flex';
+    if (prankActive) exitBtn.classList.add('show');
   }, delay);
 }
 
-function enterFullscreen(){
-  try{
-    if (overlay.requestFullscreen)       { overlay.requestFullscreen().catch(()=>{}); return; }
-    if (overlay.webkitRequestFullscreen) { overlay.webkitRequestFullscreen(); return; }
-    if (overlay.msRequestFullscreen)     { overlay.msRequestFullscreen(); return; }
-  }catch(e){ /* ignore */ }
+function toast(msg){
+  assetToast.textContent = msg;
+  assetToast.classList.add('show');
+  setTimeout(() => assetToast.classList.remove('show'), 5000);
 }
 
+function enterFullscreen(){
+  const req = playerStage.requestFullscreen ||
+              playerStage.webkitRequestFullscreen ||
+              playerStage.msRequestFullscreen;
+  if (!req) return;
+  try {
+    const p = req.call(playerStage);
+    if (p && typeof p.then === 'function'){
+      p.then(() => { didEnterFs = true; fsEnteredTime = Date.now(); }).catch(()=>{});
+    } else {
+      didEnterFs = true; fsEnteredTime = Date.now();
+    }
+  } catch(e){}
+}
+
+function showUnmute(show){
+  unmuteBtn.classList.toggle('show', !!show);
+}
+
+unmuteBtn.addEventListener('click', () => {
+  video.muted = false;
+  video.volume = 1;
+  showUnmute(false);
+  video.play().catch(()=>{});
+});
+
 /* ---------------------------------------------------------
-   playClip()
-   ---------------------------------------------------------
-   FIX: the old version set video.currentTime = 0 right after
-   changing the source. At that moment readyState is HAVE_NOTHING
-   and the assignment throws InvalidStateError, which aborted the
-   whole function BEFORE play() ran — that is why the main video
-   never started after the loading clip finished.
-   Now: no manual currentTime, explicit load(), the ended handler
-   is attached BEFORE playback starts, and play() rejection is
-   handled (retry muted).
+   playClip(): fixed for mobile autoplay + chained clips
    --------------------------------------------------------- */
-function playClip(src, { loop = false, onEnded = null } = {}){
+function playClip(src, { loop = false, onEnded = null, isMain = false } = {}){
+  const token = ++clipToken;
   video.onended = null;
   video.onerror = null;
-  video.pause();
+  video.onstalled = null;
+
+  try { video.pause(); } catch(e){}
 
   video.loop   = loop;
   video.muted  = false;
   video.volume = 1;
 
-  video.src = src;
-  video.load();                       // reset element + start fetching new source
+  const url = assetUrl(src);
+  video.src = url;
 
   if (onEnded){
     video.onended = () => {
+      if (token !== clipToken) return;
       video.onended = null;
       onEnded();
     };
   }
 
-  const p = video.play();
-  if (p && typeof p.catch === 'function'){
-    p.catch(() => {
-      // Autoplay-with-sound was blocked -> retry muted so it still plays.
-      video.muted = true;
-      const p2 = video.play();
-      if (p2 && typeof p2.catch === 'function'){
-        p2.catch(err => console.warn('[prank] playback blocked:', err));
-      }
-    });
+  // Try unmuted first; if blocked (common when chaining from onended),
+  // instantly fall back to muted so the clip ALWAYS starts.
+  const startPlay = () => {
+    if (token !== clipToken) return;
+    const p = video.play();
+    if (p && typeof p.catch === 'function'){
+      p.catch(() => {
+        if (token !== clipToken) return;
+        video.muted = true;
+        showUnmute(true);
+        const p2 = video.play();
+        if (p2 && typeof p2.catch === 'function'){
+          p2.catch(err => {
+            console.warn('[player] play blocked:', err);
+            if (isMain) startFallback('Main video could not start');
+          });
+        }
+      });
+    }
+  };
+
+  startPlay();
+
+  // If play was called before metadata, retry once on canplay
+  if (video.readyState < 2){
+    const once = () => {
+      video.removeEventListener('canplay', once);
+      if (token === clipToken && video.paused && prankActive) startPlay();
+    };
+    video.addEventListener('canplay', once);
   }
 }
 
@@ -582,8 +823,18 @@ function goMain(){
   clearTimeout(watchdogTimer);
   watchdogTimer = null;
 
-  playClip(MAIN_VIDEO, { loop: true });
-  showExit(4000);
+  fallbackCanvas.classList.remove('show');
+  stopFallback();
+
+  playClip(MAIN_VIDEO, { loop: true, isMain: true });
+  showExit(3500);
+
+  // Watchdog: if MainVideo stalls or errors silently, use canvas fallback
+  watchdogTimer = setTimeout(() => {
+    if (prankActive && stage === 'main' && video.readyState < 2){
+      startFallback('MainVideo.mp4 failed to load (404 or unsupported codec)');
+    }
+  }, 4500);
 }
 
 function startPrank(loadingSrc){
@@ -591,26 +842,39 @@ function startPrank(loadingSrc){
 
   prankActive = true;
   stage = loadingSrc ? 'loading' : 'main';
+  didEnterFs = false;
+  fsEnteredTime = 0;
 
   clearTimers();
-  overlay.classList.add('active');
-  overlay.classList.remove('buffering');
-  exitBtn.style.display = 'none';
+  stopFallback();
+  fallbackCanvas.classList.remove('show');
+  showUnmute(false);
+  exitBtn.classList.remove('show');
+  playerStage.classList.add('active', 'buffering');
   document.documentElement.classList.add('pranking');
+
+  /* Move gamepad inside playerStage so it stays visible in fullscreen */
+  if (virtualController.parentElement !== playerStage){
+    playerStage.appendChild(virtualController);
+  }
 
   enterFullscreen();
 
   if (loadingSrc){
-    playClip(loadingSrc, { loop: false, onEnded: goMain });
+    playClip(loadingSrc, {
+      loop: false,
+      isMain: false,
+      onEnded: () => {
+        if (prankActive) goMain();
+      }
+    });
 
-    // Watchdog: if the loading clip never actually starts (stalled /
-    // missing file), jump to the main video instead of hanging forever.
+    // Watchdog for loading clip (if 404/stalled -> skip to main)
     watchdogTimer = setTimeout(() => {
-      if (prankActive && stage === 'loading' && video.currentTime < 0.05){
-        console.warn('[prank] loading clip stalled — skipping to main video');
+      if (prankActive && stage === 'loading' && (video.readyState < 2 || video.currentTime < 0.05)){
         goMain();
       }
-    }, 6000);
+    }, 5000);
   } else {
     goMain();
   }
@@ -620,18 +884,27 @@ function stopPrank(){
   prankActive = false;
   stage = 'idle';
   clearTimers();
+  stopFallback();
 
   video.onended = null;
-  video.pause();
-
+  video.onerror = null;
+  try { video.pause(); } catch(e){}
   try {
     video.removeAttribute('src');
-    video.load();                     // fully release the media resource
+    video.load();
   } catch(e){}
 
-  overlay.classList.remove('active', 'buffering');
-  exitBtn.style.display = 'none';
+  fallbackCanvas.classList.remove('show');
+  playerStage.classList.remove('active', 'buffering');
+  exitBtn.classList.remove('show');
+  showUnmute(false);
   document.documentElement.classList.remove('pranking');
+
+  /* Restore gamepad to body */
+  if (virtualController.parentElement === playerStage){
+    document.body.appendChild(virtualController);
+    virtualController.classList.toggle('show', padToggle.checked);
+  }
 
   if (document.fullscreenElement){
     document.exitFullscreen().catch(()=>{});
@@ -640,36 +913,43 @@ function stopPrank(){
   }
 }
 
-/* -------- video element events -------- */
+/* -------- Video events -------- */
 video.addEventListener('error', () => {
   if (!prankActive) return;
+  const badSrc = video.currentSrc || video.src;
   if (stage === 'loading'){
-    // loading clip is missing / unsupported -> go straight to main
-    console.warn('[prank] loading clip failed — falling back to main video');
+    console.warn('[player] Loading clip error/404:', badSrc);
     goMain();
-  } else {
-    // main clip failed too — at least give the user a way out
-    showExit(1200);
+  } else if (stage === 'main'){
+    console.warn('[player] Main video error/404:', badSrc);
+    startFallback('MainVideo.mp4 not found (404) — check file path/case');
   }
 });
 video.addEventListener('waiting', () => {
-  if (prankActive) overlay.classList.add('buffering');
+  if (prankActive) playerStage.classList.add('buffering');
 });
-video.addEventListener('playing', () => overlay.classList.remove('buffering'));
-video.addEventListener('canplay', () => overlay.classList.remove('buffering'));
+video.addEventListener('playing', () => {
+  playerStage.classList.remove('buffering');
+  if (!video.muted) showUnmute(false);
+});
+video.addEventListener('canplay', () => {
+  playerStage.classList.remove('buffering');
+});
 
-/* -------- triggers -------- */
+/* -------- Triggers -------- */
 viewAllBtn.addEventListener('click', () => startPrank(null));
 tiles.forEach(tile => {
   tile.addEventListener('click', () => startPrank(tile.dataset.loading));
 });
 exitBtn.addEventListener('click', stopPrank);
 
-/* -------- fullscreen exits -------- */
+/* -------- Fullscreen exit safety (never kills video on rejected fullscreen) -------- */
 ['fullscreenchange','webkitfullscreenchange'].forEach(evt => {
   document.addEventListener(evt, () => {
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-    if (!fsEl && prankActive) stopPrank();
+    if (!fsEl && prankActive && didEnterFs && (Date.now() - fsEnteredTime > 400)){
+      stopPrank();
+    }
   });
 });
 document.addEventListener('keydown', e => {
@@ -677,46 +957,194 @@ document.addEventListener('keydown', e => {
 });
 
 /* =========================================================
-   CONTROLLER TOGGLE (cosmetic)
+   BUILT-IN CANVAS FALLBACK (runs if MP4 is 404 / blocked)
+   ========================================================= */
+function startFallback(reason){
+  if (!prankActive) return;
+  stage = 'fallback';
+  clearTimeout(watchdogTimer);
+  try { video.pause(); } catch(e){}
+  video.style.opacity = '0';
+  fallbackCanvas.classList.add('show');
+  playerStage.classList.remove('buffering');
+  showExit(2500);
+  if (reason) console.warn('[fallback]', reason, '— showing built-in animated prank screen');
+
+  startFallbackAudio();
+  fallbackStart = performance.now();
+  cancelAnimationFrame(canvasRAF);
+  drawFallbackFrame();
+}
+
+function stopFallback(){
+  cancelAnimationFrame(canvasRAF);
+  canvasRAF = null;
+  video.style.opacity = '1';
+  if (audioCtx){
+    try { audioCtx.close(); } catch(e){}
+    audioCtx = null;
+  }
+}
+
+function startFallbackAudio(){
+  if (audioCtx) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    // Simple pulsing bass / glitch beep
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 55;
+    gain.gain.value = 0.04;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    // LFO modulation
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 4;
+    lfoGain.gain.value = 15;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    lfo.start();
+    // Save nodes to stop later
+    audioCtx._nodes = [osc, lfo, gain];
+  } catch(e){}
+}
+
+function drawFallbackFrame(){
+  const canvas = fallbackCanvas;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(window.innerWidth * dpr);
+  const h = Math.floor(window.innerHeight * dpr);
+
+  if (canvas.width !== w || canvas.height !== h){
+    canvas.width = w;
+    canvas.height = h;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const t = (performance.now() - fallbackStart) / 1000;
+
+  // Dark background
+  ctx.fillStyle = '#04060b';
+  ctx.fillRect(0, 0, W, H);
+
+  // Vignette / scanlines
+  const g = ctx.createRadialGradient(W/2, H/2, H*0.1, W/2, H/2, H*0.85);
+  g.addColorStop(0, 'rgba(46,123,246,0.14)');
+  g.addColorStop(1, 'rgba(0,0,0,0.85)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Moving scanline
+  const scanY = (t * 120) % H;
+  ctx.fillStyle = 'rgba(94,231,255,0.06)';
+  ctx.fillRect(0, scanY, W, 2);
+
+  // Spinning loader
+  const cx = W/2, cy = H/2;
+  const r = Math.min(W, H) * 0.08;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 3.2);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0.2, Math.PI * 1.4);
+  ctx.strokeStyle = '#5ee7ff';
+  ctx.lineWidth = Math.max(3, r * 0.12);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // Center text
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${Math.max(18, Math.min(34, W*0.04))}px Poppins, sans-serif`;
+  ctx.fillText('STREAMING RIG CONNECTED', cx, cy + r + 46);
+
+  ctx.fillStyle = '#8b98ad';
+  ctx.font = `500 ${Math.max(12, Math.min(16, W*0.018))}px Inter, sans-serif`;
+  const dots = '.'.repeat(1 + Math.floor(t * 2) % 3);
+  ctx.fillText('Loading your game session' + dots, cx, cy + r + 74);
+
+  // Glitch bars occasionally
+  if (Math.floor(t * 8) % 5 === 0){
+    ctx.fillStyle = 'rgba(94,231,255,0.12)';
+    const barY = (Math.sin(t * 13) * 0.5 + 0.5) * H;
+    ctx.fillRect(0, barY, W, 6);
+  }
+
+  canvasRAF = requestAnimationFrame(drawFallbackFrame);
+}
+
+/* =========================================================
+   CONTROLLER TOGGLE
    ========================================================= */
 padToggle.addEventListener('change', () => {
   virtualController.classList.toggle('show', padToggle.checked);
+  if (padToggle.checked && virtualController.parentElement !== document.body && !prankActive){
+    document.body.appendChild(virtualController);
+  }
 });
 
 /* =========================================================
-   DRAGGABLE JOYSTICK (visual only)
+   VIRTUAL GAMEPAD INTERACTIONS (Visual + Haptics)
    ========================================================= */
-const stickZone = document.getElementById('vcStickZone');
-const knob      = document.getElementById('vcKnob');
-let dragging = false, originX = 0, originY = 0, maxDist = 0;
+function setupStick(stickEl, knobEl){
+  let active = false, originX = 0, originY = 0, maxDist = 0;
 
-function stickStart(){
-  dragging = true;
-  const rect = stickZone.getBoundingClientRect();
-  originX = rect.left + rect.width  / 2;
-  originY = rect.top  + rect.height / 2;
-  maxDist = rect.width / 2 - 27;
+  function start(e){
+    active = true;
+    const rect = stickEl.getBoundingClientRect();
+    originX = rect.left + rect.width / 2;
+    originY = rect.top + rect.height / 2;
+    maxDist = rect.width / 2 - knobEl.offsetWidth / 2 - 4;
+    e.preventDefault();
+    move(e);
+  }
+  function move(e){
+    if (!active) return;
+    const point = e.touches ? e.touches[0] : e;
+    const dx = point.clientX - originX;
+    const dy = point.clientY - originY;
+    const dist = Math.min(Math.hypot(dx, dy), maxDist);
+    const angle = Math.atan2(dy, dx);
+    knobEl.style.transform =
+      `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+  }
+  function end(){
+    active = false;
+    knobEl.style.transform = 'translate(0,0)';
+  }
+
+  stickEl.addEventListener('touchstart', start, { passive: false });
+  stickEl.addEventListener('touchmove', move, { passive: false });
+  stickEl.addEventListener('touchend', end);
+  stickEl.addEventListener('touchcancel', end);
+  stickEl.addEventListener('mousedown', start);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
 }
-function stickMove(e){
-  if (!dragging) return;
-  const point = e.touches ? e.touches[0] : e;
-  const dx = point.clientX - originX;
-  const dy = point.clientY - originY;
-  const dist  = Math.min(Math.hypot(dx, dy), maxDist);
-  const angle = Math.atan2(dy, dx);
-  knob.style.transform =
-    `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
-}
-function stickEnd(){
-  dragging = false;
-  knob.style.transform = 'translate(0,0)';
-}
-stickZone.addEventListener('touchstart', stickStart, { passive:true });
-stickZone.addEventListener('touchmove',  stickMove,  { passive:true });
-stickZone.addEventListener('touchend',   stickEnd);
-stickZone.addEventListener('mousedown',  stickStart);
-window.addEventListener('mousemove', stickMove);
-window.addEventListener('mouseup',   stickEnd);
+
+setupStick(document.getElementById('stickLeft'), document.getElementById('knobLeft'));
+setupStick(document.getElementById('stickRight'), document.getElementById('knobRight'));
+
+/* Button press feedback + optional vibration */
+virtualController.querySelectorAll('button').forEach(btn => {
+  const press = (e) => {
+    e.preventDefault();
+    btn.classList.add('pressed');
+    if (navigator.vibrate) navigator.vibrate(12);
+  };
+  const release = () => btn.classList.remove('pressed');
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+});
 </script>
 
 </body>
