@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>NOVA Cloud Play — Browser Game Streaming</title>
+<title>Arcane Cloud Play — Browser Game Streaming</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -137,10 +137,13 @@
     display:flex;align-items:center;gap:12px;flex:none;user-select:none;
   }
   .brand-mark{
-    width:40px;height:40px;border-radius:13px;position:relative;flex:none;
-    display:grid;place-items:center;
+    width:44px;height:44px;border-radius:13px;position:relative;flex:none;
+    display:grid;place-items:center;overflow:hidden;
     background:linear-gradient(145deg,#2b7fff,#6a5cff);
     box-shadow:0 8px 26px rgba(56,130,255,.35), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .brand-mark img{
+    width:100%;height:100%;object-fit:cover;display:block;
   }
   .brand-mark svg{width:20px;height:20px;fill:#fff;}
   .brand-text strong{
@@ -1193,7 +1196,7 @@
 
   @media (max-height: 560px) and (orientation: landscape){
     .topbar{padding-top:10px;padding-bottom:10px;}
-    .brand-mark{width:34px;height:34px;border-radius:11px;}
+    .brand-mark{width:36px;height:36px;border-radius:11px;}
     .search-box{height:38px;}
     .pill-btn{height:36px;padding:0 11px;font-size:.72rem;}
     .hero{
@@ -1264,10 +1267,10 @@
 <header class="topbar">
   <div class="brand">
     <div class="brand-mark">
-      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <img src="Arcane.png" alt="Arcane" onerror="this.remove(); this.parentElement.innerHTML='<svg viewBox=&quot;0 0 24 24&quot;><path d=&quot;M8 5v14l11-7z&quot;/></svg>';">
     </div>
     <div class="brand-text">
-      <strong>NOVA</strong>
+      <strong>ARCANE</strong>
       <small>CLOUD PLAY</small>
     </div>
   </div>
@@ -1349,7 +1352,7 @@
 </main>
 
 <footer>
-  NOVA Cloud Play · <kbd>/</kbd> search <span>·</span> <kbd>←</kbd><kbd>→</kbd> browse <span>·</span> <kbd>Enter</kbd> play <span>·</span> <kbd>G</kbd> pad <span>·</span> <kbd>M</kbd> sound
+  ARCANE Cloud Play · <kbd>/</kbd> search <span>·</span> <kbd>←</kbd><kbd>→</kbd> browse <span>·</span> <kbd>Enter</kbd> play <span>·</span> <kbd>G</kbd> pad <span>·</span> <kbd>M</kbd> sound
 </footer>
 
 <!-- =========================================================
@@ -1600,7 +1603,7 @@
   const Sound = (() => {
     let ctx = null;
     let master = null;
-    let enabled = localStorage.getItem('nova_sound') !== 'off';
+    let enabled = localStorage.getItem('arcane_sound') !== 'off';
 
     function init() {
       if (!ctx) {
@@ -1670,7 +1673,7 @@
       get isEnabled() { return enabled; },
       setEnabled(v) {
         enabled = !!v;
-        localStorage.setItem('nova_sound', enabled ? 'on' : 'off');
+        localStorage.setItem('arcane_sound', enabled ? 'on' : 'off');
         init();
         if (master && ctx) {
           master.gain.cancelScheduledValues(ctx.currentTime);
@@ -2866,20 +2869,93 @@
   soundBtn.addEventListener('click', () => {
     Sound.setEnabled(!Sound.isEnabled);
     refreshSoundUI();
-    if (Sound.isEnabled) Sound.confirm();
+    Sound.tick();
   });
+
+  /* =========================================================
+     VIRTUAL GAMEPAD INTERACTIONS
+     ========================================================= */
+  (function initGamepad() {
+    const vc = virtualController;
+    if (!vc) return;
+
+    // Simple buttons: press feedback
+    $$('.vc-btn, .vc-pill, .vc-center-logo', vc).forEach(btn => {
+      const press = () => { btn.classList.add('pressed'); Sound.tick(); };
+      const release = () => { btn.classList.remove('pressed'); };
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+
+    // Virtual sticks
+    function bindStick(stickEl, knobEl) {
+      if (!stickEl || !knobEl) return;
+      let activeId = null;
+      let center = { x: 0, y: 0 };
+      let radius = 1;
+
+      const measure = () => {
+        const r = stickEl.getBoundingClientRect();
+        center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        radius = Math.max(1, r.width * 0.34);
+      };
+
+      const move = e => {
+        const dx = e.clientX - center.x;
+        const dy = e.clientY - center.y;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(radius, dist);
+        const ang = Math.atan2(dy, dx);
+        const x = Math.cos(ang) * clamped;
+        const y = Math.sin(ang) * clamped;
+        knobEl.style.transform = `translate(${x}px, ${y}px)`;
+      };
+
+      const reset = () => {
+        knobEl.style.transform = 'translate(0px, 0px)';
+        activeId = null;
+      };
+
+      stickEl.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        activeId = e.pointerId;
+        measure();
+        stickEl.setPointerCapture(activeId);
+        move(e);
+        Sound.tick();
+      });
+      stickEl.addEventListener('pointermove', e => {
+        if (activeId !== e.pointerId) return;
+        move(e);
+      });
+      const end = e => {
+        if (activeId !== e.pointerId) return;
+        reset();
+      };
+      stickEl.addEventListener('pointerup', end);
+      stickEl.addEventListener('pointercancel', end);
+      stickEl.addEventListener('lostpointercapture', reset);
+      window.addEventListener('resize', measure, { passive: true });
+      measure();
+    }
+
+    bindStick($('#stickLeft'), $('#knobLeft'));
+    bindStick($('#stickRight'), $('#knobRight'));
+  })();
 
   /* =========================================================
      KEYBOARD SHORTCUTS
      ========================================================= */
   document.addEventListener('keydown', e => {
-    const tag = (e.target.tagName || '').toLowerCase();
-    const typing = tag === 'input' || tag === 'textarea' || e.target.isContentEditable;
-    const interactive = typing || /button|a|select/i.test(tag);
+    const tag = (e.target && e.target.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
 
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (e.key === '/' && !typing) {
       e.preventDefault();
-      if (!prankActive) focusSearch();
+      focusSearch();
       return;
     }
 
@@ -2888,12 +2964,6 @@
         e.preventDefault();
         stopSession();
       }
-      return;
-    }
-
-    if (e.key === '/' && !typing) {
-      e.preventDefault();
-      focusSearch();
       return;
     }
 
@@ -2906,116 +2976,24 @@
       e.preventDefault();
       selectIndex(activeIndex - 1, 'key', true);
     } else if (e.key === 'Enter') {
-      if (interactive) return;
       e.preventDefault();
       launchGame(activeIndex);
-    } else if (e.key.toLowerCase() === 'm') {
-      if (interactive) return;
-      soundBtn.click();
     } else if (e.key.toLowerCase() === 'g') {
-      if (interactive) return;
+      e.preventDefault();
       togglePad();
-    } else if (e.key === 'Escape' && searchOpen()) {
-      closeSearch(true);
-      searchInput.blur();
+    } else if (e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      Sound.setEnabled(!Sound.isEnabled);
+      refreshSoundUI();
     }
   });
 
-  /* Hero play button */
-  heroPlay.addEventListener('click', () => launchGame(activeIndex));
-
   /* =========================================================
-     VIRTUAL GAMEPAD — STICKS + BUTTON FEEDBACK
+     INITIAL SELECTION
      ========================================================= */
-  function setupStick(stickEl, knobEl) {
-    let active = false;
-    let originX = 0, originY = 0, maxDist = 0;
-
-    function start(e) {
-      e.preventDefault();
-      active = true;
-      try { stickEl.setPointerCapture(e.pointerId); } catch (err) {}
-      const rect = stickEl.getBoundingClientRect();
-      originX = rect.left + rect.width / 2;
-      originY = rect.top + rect.height / 2;
-      const knobSize = knobEl.offsetWidth || rect.width * 0.4;
-      maxDist = rect.width / 2 - knobSize / 2 - 6;
-      move(e);
-    }
-
-    function move(e) {
-      if (!active) return;
-      e.preventDefault();
-      const dx = e.clientX - originX;
-      const dy = e.clientY - originY;
-      const dist = Math.min(Math.hypot(dx, dy), maxDist);
-      const angle = Math.atan2(dy, dx);
-      knobEl.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
-    }
-
-    function end() {
-      if (!active) return;
-      active = false;
-      knobEl.style.transform = 'translate(0,0)';
-    }
-
-    stickEl.addEventListener('pointerdown', start);
-    stickEl.addEventListener('pointermove', move);
-    stickEl.addEventListener('pointerup', end);
-    stickEl.addEventListener('pointercancel', end);
-    stickEl.addEventListener('lostpointercapture', end);
-  }
-
-  setupStick($('#stickLeft'), $('#knobLeft'));
-  setupStick($('#stickRight'), $('#knobRight'));
-
-  $$('button', virtualController).forEach(btn => {
-    const press = e => {
-      e.preventDefault();
-      btn.classList.add('pressed');
-      if (navigator.vibrate) navigator.vibrate(12);
-    };
-    const release = () => btn.classList.remove('pressed');
-    btn.addEventListener('pointerdown', press);
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('pointerleave', release);
-  });
-
-  /* =========================================================
-     PHYSICAL GAMEPAD SUPPORT (D-pad / A button on main UI)
-     ========================================================= */
-  const gpPrev = { left: false, right: false, a: false };
-
-  setInterval(() => {
-    if (prankActive || searchOpen()) return;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let pad = null;
-    for (const p of pads) {
-      if (p && p.connected) { pad = p; break; }
-    }
-    if (!pad) return;
-
-    const axisX = pad.axes && typeof pad.axes[0] === 'number' ? pad.axes[0] : 0;
-    const left  = !!(pad.buttons[14] && pad.buttons[14].pressed) || axisX < -0.6;
-    const right = !!(pad.buttons[15] && pad.buttons[15].pressed) || axisX > 0.6;
-    const a     = !!(pad.buttons[0] && pad.buttons[0].pressed);
-
-    if (left && !gpPrev.left) selectIndex(activeIndex - 1, 'key', true);
-    if (right && !gpPrev.right) selectIndex(activeIndex + 1, 'key', true);
-    if (a && !gpPrev.a) launchGame(activeIndex);
-
-    gpPrev.left = left;
-    gpPrev.right = right;
-    gpPrev.a = a;
-  }, 60);
-
-  /* =========================================================
-     INIT
-     ========================================================= */
-  selectIndex(0, 'init', false);
+  setActive(0, 'init');
+  updateShelfButtons();
 })();
 </script>
-
 </body>
 </html>
